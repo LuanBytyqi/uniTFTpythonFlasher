@@ -35,11 +35,11 @@ class Display:
             raise RuntimeError(f"Kein ACK (bekam {a!r}) bei {payload[:40]!r}")
 
     def ctrl(self, payload: bytes):
-        """DC4-Steuerpaket (0x14), z. B. 'G', 'C', 'B'."""
+        """DC4-Control paket (0x14), z. B. 'G', 'C', 'B'."""
         self.s.write(packet(0x14, payload))
         a = self.s.read(1)
         if a != b"\x06":
-            raise RuntimeError(f"Kein ACK auf Steuerpaket {payload!r}")
+            raise RuntimeError(f"No ACK on Control paket {payload!r}")
 
     def drain(self, t=0.3):
         time.sleep(t)
@@ -126,7 +126,7 @@ def main():
         if a.restart:
             d.s.write(packet(0x14, b"B\x00"))
             d.s.flush()
-            print("Neustart gesendet (USB meldet sich neu an)")
+            print("Restart sent (USB registers again")
     finally:
         d.s.close()
 

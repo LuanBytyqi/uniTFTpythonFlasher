@@ -5,8 +5,6 @@ EA uniTFT display over USB (CDC serial). It is meant as a Linux-friendly alterna
 the Windows-only uniTFTDesigner for the upload step.
 
 > **Status:** experimental. This tool  is highly experimental and has only been testet with the "EA uniTFTM070-BTC" model. General functionality is not testet nor guaranteed.
-> The binary format of the `#FWD` command is not fully
-> documented, so the upload may need adjustments for your display or firmware.
 > Use `--check` to verify what was written.
 
 ## Prerequisites

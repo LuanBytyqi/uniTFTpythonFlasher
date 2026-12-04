@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Flasht einen Ordner (z. B. .emc-Makros) per USB-CDC auf ein EA uniTFTm.
+"""Flashes a folder (f.e .emc-Macros) via USB-CDC on a EA uniTFTm.
 
-Beispiel:
-  python3 unitft_flash.py ./projekt --check --restart
+Example:
+  python3 flash.py ./projekt --check --restart
 """
 import argparse, sys, time
 from pathlib import Path
 import serial
 
-CHUNK = 900   # Nutzdaten pro Paket (Maximum laut Doku: 2042 Bytes pro Paket)
+CHUNK = 900   # Waits per Paket (Maximum according to Doku: 2042 Bytes per Paket)
 
 def crc16(data, crc=0xFFFF):
     for b in data:
@@ -28,7 +28,7 @@ class Display:
         self.s = serial.Serial(port, 115200, timeout=2)
 
     def cmd(self, payload: bytes):
-        """DC3-Paket, wartet auf ACK (0x06)."""
+        """DC3-Paket, waits for ACK (0x06)."""
         self.s.write(packet(0x13, payload))
         a = self.s.read(1)
         if a != b"\x06":
@@ -61,7 +61,7 @@ class Display:
         self.cmd(f"#FWO <{remote}>, 0, 1, {size}\n".encode())
         for i in range(0, len(data), CHUNK):
             part = data[i:i + CHUNK]
-            # ACHTUNG: Binaerformat von #FWD ist in der Doku nicht genau beschrieben
+            # ATTENTION: Binary format of #FWD is not described well in the Documentation
             self.cmd(f"#FWD {len(part)},".encode() + part + b"\n")
         self.cmd(b"#FWC\n")
 
@@ -77,21 +77,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--port", default="/dev/ttyACM0")
-    ap.add_argument("--prefix", default="", help="Zielordner auf dem Display, z. B. 'Projekt'")
+    ap.add_argument("--prefix", default="", help="Goal folder on the Display")
     ap.add_argument("--ext", nargs="*", default=None,
-                    help="nur diese Endungen, z. B. --ext .emc .txt (Standard: alle Dateien)")
-    ap.add_argument("--check", action="store_true", help="Dateien nach dem Schreiben zurücklesen")
-    ap.add_argument("--restart", action="store_true", help="Display danach neu starten")
-    ap.add_argument("--dry-run", action="store_true", help="nur anzeigen, was gesendet würde")
+                    help="Only .emc endings, f.e. --ext .emc .txt (Standard: alle Dateien)")
+    ap.add_argument("--check", action="store_true", help="Read data after upload")
+    ap.add_argument("--restart", action="store_true", help="Restart the display after upload")
+    ap.add_argument("--dry-run", action="store_true", help="Only show what would be sent")
     a = ap.parse_args()
 
     root = Path(a.folder)
     if not root.is_dir():
-        sys.exit(f"{root} ist kein Ordner")
+        sys.exit(f"{root} is not a Folder")
     files = sorted(p for p in root.rglob("*") if p.is_file()
                    and (a.ext is None or p.suffix.lower() in a.ext))
     if not files:
-        sys.exit("Keine passenden Dateien gefunden")
+        sys.exit("No fitting files found")
 
     def remote(p: Path) -> str:
         rel = p.relative_to(root).as_posix()
@@ -104,8 +104,8 @@ def main():
 
     d = Display(a.port)
     try:
-        d.ctrl(b"C\xff")                 # laufende Makros/Wartebefehle abbrechen
-        d.ctrl(b"G\x01")                 # Schnittstelle exklusiv anfordern
+        d.ctrl(b"C\xff")                 # Cancel running Macros/Wait-instructions
+        d.ctrl(b"G\x01")                 # Request port explicitly
         d.drain()
         bad = []
         for p in files:
@@ -116,15 +116,14 @@ def main():
             if a.check:
                 back = d.read_file(r)
                 ok = data in back
-                print("OK" if ok else "ABWEICHUNG", end="")
+                print("OK" if ok else "Deviation", end="")
                 if not ok:
                     bad.append(r)
             print()
-        d.ctrl(b"G\x00")                 # exklusiven Zugriff freigeben
+        d.ctrl(b"G\x00")                 # give exklusive Access
         if bad:
             print("Abweichungen bei:", *bad, sep="\n  ")
         if a.restart:
-            # Beim Reset trennt das Modul USB, ein ACK kommt evtl. nie an
             d.s.write(packet(0x14, b"B\x00"))
             d.s.flush()
             print("Neustart gesendet (USB meldet sich neu an)")

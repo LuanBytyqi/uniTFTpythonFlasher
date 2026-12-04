@@ -99,7 +99,3 @@ be acknowledged by the display with `0x06` (ACK).
 - **No ACK error:** the display did not acknowledge a packet. Check the port, close other
   programs using it, and see the status note above regarding `#FWD`.
 - **Mismatch after `--check`:** the data read back differs from what was sent.
-
-## License
-
-Add a license of your choice (e.g. MIT).

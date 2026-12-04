@@ -126,7 +126,7 @@ def main():
         if a.restart:
             d.s.write(packet(0x14, b"B\x00"))
             d.s.flush()
-            print("Restart sent (USB registers again")
+            print("Restart sent (USB registers again)")
     finally:
         d.s.close()
 

@@ -1,0 +1,6 @@
+#ODI 0
+#VRI 0,0
+#SSP 1,1,512,60,5,"Hallo uniTFT";
+#TBR 2,1,"Klick mich";"Gedrueckt";512,300,5
+#SFP 3,1,512,420,5,"Klicks: %d"; R0
+#MDT 2,<btn_down.emc>;<btn_up.emc>

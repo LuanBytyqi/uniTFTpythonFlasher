@@ -4,12 +4,11 @@
 Examples:
   python3 delete.py jump.emc
   python3 delete.py tick.emc sec.emc -y
-  python3 delete.py /Default/macro/Default.emc
 """
 import argparse, sys
 from flash import Display
 
-PROTECTED = ("DV_InterfaceSettings",)
+PROTECTED = ("DV_InterfaceSettings","Default")
 
 def main():
     ap = argparse.ArgumentParser()
@@ -25,7 +24,7 @@ def main():
         if any(t.startswith(p) for p in PROTECTED):
             sys.exit(f"Geschuetzt (Werksprojekt): {t}")
 
-    print("Zu loeschen:")
+    print("Deleating:")
     for t in targets:
         print(f"  </{t}>")
     if not a.yes and input("Wirklich loeschen? [j/N] ").strip().lower() != "j":

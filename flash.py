@@ -7,6 +7,7 @@ Example:
 import argparse, sys, time
 from pathlib import Path
 import serial
+import re
 
 CHUNK = 900   # Waits per Paket (Maximum according to Doku: 2042 Bytes per Paket)
 
@@ -26,6 +27,11 @@ def packet(kind: int, payload: bytes) -> bytes:
 class Display:
     def __init__(self, port):
         self.s = serial.Serial(port, 115200, timeout=2)
+        time.sleep(0.3)
+        self.s.reset_input_buffer()
+
+    def delete_file(self, remote: str):
+        self.cmd(f"#FFD <{remote}>\n".encode())
 
     def cmd(self, payload: bytes):
         """DC3-Paket, waits for ACK (0x06)."""
@@ -72,6 +78,17 @@ class Display:
         data = self.sendbuffer()
         self.cmd(b"#FRC\n")
         return data
+    
+    def list_root_emc(self):
+        """Names of all .emc files directly in the display root."""
+        self.cmd(b"#FDR </>\n")
+        time.sleep(0.3)
+        raw = self.sendbuffer()
+        text = raw.decode("latin-1", errors="replace")
+        names = set()
+        for m in re.finditer(r"[^\s<>:\"|?*/\\\x00-\x1f]+\.emc", text, re.I):
+            names.add(m.group(0))
+        return sorted(names), raw
 
 def main():
     ap = argparse.ArgumentParser()
@@ -83,6 +100,12 @@ def main():
     ap.add_argument("--check", action="store_true", help="Read data after upload")
     ap.add_argument("--restart", action="store_true", help="Restart the display after upload")
     ap.add_argument("--dry-run", action="store_true", help="Only show what would be sent")
+    ap.add_argument("--clear", action="store_true",
+                    help="Delete matching files on the display before upload")
+    ap.add_argument("--clean", action="store_true",
+                    help="Delete ALL .emc files in the display root before upload")
+    ap.add_argument("--dry-run-clean", dest="dry_run_clean", action="store_true",
+                    help="With --clean: only list what would be deleted")
     a = ap.parse_args()
 
     root = Path(a.folder)
@@ -106,28 +129,58 @@ def main():
     try:
         d.ctrl(b"C\xff")                 # Cancel running Macros/Wait-instructions
         d.ctrl(b"G\x01")                 # Request port explicitly
-        d.drain()
+        d.drain(1.0)
+        
+        if a.clean:
+            names, raw = d.list_root_emc()
+            if not names:
+                print("Keine .emc im Root gefunden. Rohantwort:", raw[:300])
+            for n in names:
+                if a.dry_run_clean:
+                    print(f"wuerde loeschen </{n}>")
+                else:
+                    d.delete_file(n)
+                    print(f"geloescht </{n}>")
+        
+        if a.clear:
+            for p in files:
+                d.delete_file(remote(p))
+                print(f"geloescht <{remote(p)}>")
         bad = []
         for p in files:
             data = p.read_bytes().replace(b"\r\n", b"\n")
             r = remote(p)
             print(f"-> <{r}> ({len(data)} Bytes)", end=" ", flush=True)
-            d.write_file(r, data)
-            if a.check:
+            ok = False
+            back = b""
+            for attempt in range(3):
+                d.write_file(r, data)
+                if not a.check:
+                    ok = True
+                    break
                 back = d.read_file(r)
                 ok = data in back
-                print("OK" if ok else "Deviation", end="")
-                if not ok:
-                    bad.append(r)
+                if ok:
+                    break
+                d.drain(0.5)
+            print("OK" if ok else f"Deviation back={back!r}", end="")
+            if not ok:
+                bad.append(r)
             print()
-        d.ctrl(b"G\x00")                 # give exklusive Access
+        d.ctrl(b"G\x00")                 # give eclusive Access
         if bad:
-            print("Abweichungen bei:", *bad, sep="\n  ")
+            print("Deviations on:", *bad, sep="\n  ")
         if a.restart:
+            # Reset drops USB, so no ACK may arrive
             d.s.write(packet(0x14, b"B\x00"))
             d.s.flush()
-            print("Restart sent (USB registers again)")
+            print("Restart sent (USB will reconnect)")
     finally:
+        try:
+            d.s.reset_input_buffer()
+            d.ctrl(b"G\x00")
+        except Exception:
+            pass
         d.s.close()
 
 if __name__ == "__main__":

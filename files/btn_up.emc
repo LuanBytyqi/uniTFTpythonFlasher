@@ -1,3 +1,0 @@
-#VRI 0,(R0+1)
-#SFC 3,R0
-#SSC 1,"Taste oben"

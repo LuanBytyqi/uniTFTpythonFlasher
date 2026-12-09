@@ -27,7 +27,7 @@ pip install pyserial
 
 ### Linux
 
-1. Download `unitft_flash.py`.
+1. Download `flash.py`.
 2. Connect the display via USB.
 3. Check that the display shows up as a serial device:
 
@@ -47,13 +47,13 @@ pip install pyserial
 5. Do a dry run to see what would be sent (nothing is written to the display):
 
    ```bash
-   python3 unitft_flash.py ./project --dry-run
+   python3 flash.py .Pproject --dry-run
    ```
 
 6. Flash the folder, verify the files and restart the display:
 
    ```bash
-   python3 unitft_flash.py ./project --check --restart
+   python3 flash.py ./Project --check --restart
    ```
 
 ### Options
@@ -71,7 +71,7 @@ pip install pyserial
 ### Example
 
 ```text
-$ python3 unitft_flash.py ./project --ext .emc --check --restart
+$ python3 flash.py ./Project --ext .emc --check --restart
 -> <start.emc> (165 bytes) OK
 -> <btn_down.emc> (21 bytes) OK
 -> <btn_up.emc> (44 bytes) OK

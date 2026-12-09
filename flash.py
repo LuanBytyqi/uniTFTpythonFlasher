@@ -63,11 +63,9 @@ class Display:
         return data
 
     def write_file(self, remote: str, data: bytes):
-        size = max(4096, (len(data) + 1023) // 1024 * 1024)
-        self.cmd(f"#FWO <{remote}>, 0, 1, {size}\n".encode())
+        self.cmd(f"#FWO <{remote}>, 0, 1\n".encode())
         for i in range(0, len(data), CHUNK):
             part = data[i:i + CHUNK]
-            # ATTENTION: Binary format of #FWD is not described well in the Documentation
             self.cmd(f"#FWD {len(part)},".encode() + part + b"\n")
         self.cmd(b"#FWC\n")
 
@@ -106,6 +104,10 @@ def main():
                     help="Delete ALL .emc files in the display root before upload")
     ap.add_argument("--dry-run-clean", dest="dry_run_clean", action="store_true",
                     help="With --clean: only list what would be deleted")
+    ap.add_argument("--eol", choices=["keep", "lf", "crlf"], default="keep",
+                    help="Line endings: keep = send file 1:1 (default)")
+    ap.add_argument("--strip-final-newline", action="store_true",
+                    help="Remove trailing newline at end of file")
     a = ap.parse_args()
 
     root = Path(a.folder)
@@ -148,7 +150,15 @@ def main():
                 print(f"geloescht <{remote(p)}>")
         bad = []
         for p in files:
-            data = p.read_bytes().replace(b"\r\n", b"\n")
+            data = p.read_bytes()
+            if a.eol == "lf":
+                data = data.replace(b"\r\n", b"\n")
+            elif a.eol == "crlf":
+                data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            if a.strip_final_newline:
+                data = data.rstrip(b"\r\n")
+            if p.suffix.lower() == ".emc" and not data.endswith(b"\n"):
+                data += b"\n"
             r = remote(p)
             print(f"-> <{r}> ({len(data)} Bytes)", end=" ", flush=True)
             ok = False
@@ -172,7 +182,8 @@ def main():
             print("Deviations on:", *bad, sep="\n  ")
         if a.restart:
             # Reset drops USB, so no ACK may arrive
-            d.s.write(packet(0x14, b"B\x00"))
+            #d.s.write(packet(0x14, b"B\x00"))
+            d.s.write(packet(0x13, b"#XFB 0\n"))
             d.s.flush()
             print("Restart sent (USB will reconnect)")
     finally:

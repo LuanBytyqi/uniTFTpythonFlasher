@@ -136,13 +136,13 @@ def main():
         if a.clean:
             names, raw = d.list_root_emc()
             if not names:
-                print("Keine .emc im Root gefunden. Rohantwort:", raw[:300])
+                print("No .emc in root. Raw response:", raw[:300])
             for n in names:
                 if a.dry_run_clean:
-                    print(f"wuerde loeschen </{n}>")
+                    print(f"was deleted </{n}>")
                 else:
                     d.delete_file(n)
-                    print(f"geloescht </{n}>")
+                    print(f"deleted </{n}>")
         
         if a.clear:
             for p in files:

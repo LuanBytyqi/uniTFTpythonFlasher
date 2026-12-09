@@ -1,6 +1,8 @@
 # cat.py
 import sys, time
-from tree import Display
+from flash import Display
+
+d = Display("/dev/ttyACM0")
 
 def read_file(d, remote):
     d.cmd(f"#FRO <{remote}>\n".encode())
@@ -14,8 +16,8 @@ def read_file(d, remote):
         return raw[i + 8:i + 8 + n]
     return raw
 
-port, *files = sys.argv[1:]
-d = Display(port)
+files = sys.argv[1:]
+
 try:
     d.ctrl(b"C\xff"); d.ctrl(b"G\x01"); d.drain(1.0)
     for f in files:

@@ -1,0 +1,22 @@
+#ODI0
+#VRI 0,120,0,1000,0,0,8,0,0
+#--- Styles ---
+#CFC 1,$101820
+#CFC 2,$FFC000
+#CLS 2,$FFFFFF,100,2
+#CFC 3,$E04040
+#CLS 3,$FFFFFF,100,2
+#CFC 4,$2A3A55
+#CFC 5,$FFFFFF
+#--- Objekte ---
+#GRR 1,1,0,600,1,1024,600
+#GRR 2,4,0,0,7,1024,120
+#GRR 10,2,170,140,5,40,40
+#GRR 11,3,1000,120,7,30,50
+#SSP 20,1,512,400,5,"Zum Starten tippen"
+#SAP 21,1,1000,580,3,"Score %d";(R3)
+#--- Eingabe: ganzer Bildschirm ---
+#TAF 30,0,600,1,1024,600
+#MDT 30,"jump"
+#--- Spielschleife alle 30 ms ---
+#MPD 1,2,"loop"

@@ -1,0 +1,6 @@
+#MFJ (R4!=1),1
+#MFS (R0>120),1
+#VRI 1,18
+#MFE
+#MFM 1
+#MRN "newgame"

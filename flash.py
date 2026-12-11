@@ -33,12 +33,18 @@ class Display:
     def delete_file(self, remote: str):
         self.cmd(f"#FFD <{remote}>\n".encode())
 
-    def cmd(self, payload: bytes):
-        """DC3-Paket, waits for ACK (0x06)."""
-        self.s.write(packet(0x13, payload))
-        a = self.s.read(1)
-        if a != b"\x06":
-            raise RuntimeError(f"Kein ACK (bekam {a!r}) bei {payload[:40]!r}")
+    def cmd(self, payload: bytes, retries=5):
+        pkt = packet(0x13, payload)
+        for i in range(retries):
+            self.s.write(pkt)
+            a = self.s.read(1)
+            if a == b"\x06":
+                return
+            if a != b"\x15":
+                break
+            time.sleep(0.05 * (i + 1))
+            self.s.reset_input_buffer()
+        raise RuntimeError(f"Kein ACK (bekam {a!r}) bei {payload[:40]!r}")
 
     def ctrl(self, payload: bytes):
         """DC4-Control paket (0x14), z. B. 'G', 'C', 'B'."""
@@ -73,9 +79,18 @@ class Display:
         self.cmd(f"#FRO <{remote}>\n".encode())
         self.cmd(b"#FRD\n")
         time.sleep(0.3)
-        data = self.sendbuffer()
+        raw = b""
+        while True:
+            part = self.sendbuffer()
+            if not part:
+                break
+            raw += part
         self.cmd(b"#FRC\n")
-        return data
+        i = raw.find(b"\x1bFRD")
+        if i >= 0:
+            n = int.from_bytes(raw[i + 4:i + 8], "little")
+            return raw[i + 8:i + 8 + n]
+        return raw
     
     def list_root_emc(self):
         """Names of all .emc files directly in the display root."""
@@ -169,7 +184,7 @@ def main():
                     ok = True
                     break
                 back = d.read_file(r)
-                ok = data in back
+                ok = data == back
                 if ok:
                     break
                 d.drain(0.5)

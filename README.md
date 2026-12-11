@@ -47,13 +47,13 @@ pip install pyserial
 5. Do a dry run to see what would be sent (nothing is written to the display):
 
    ```bash
-   python3 flash.py .Pproject --dry-run
+   python3 flash.py ./example_project --dry-run
    ```
 
 6. Flash the folder, verify the files and restart the display:
 
    ```bash
-   python3 flash.py ./Project --check --restart
+   python3 flash.py ./example_project --check --restart
    ```
 
 ### Options
